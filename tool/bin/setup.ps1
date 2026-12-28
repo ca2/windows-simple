@@ -1,4 +1,4 @@
-# Windows Simple, Debug x64. Run from an ordinary Windows PowerShell prompt.
+# Windows Simple, Debug x64. Run setup.cmd from the repository root.
 [CmdletBinding()]
 param([switch]$NoOpen)
 
@@ -16,7 +16,8 @@ foreach ($index in $offset,($offset+1)) { $names += "GIT_CONFIG_KEY_$index","GIT
 $saved = @{}
 foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
 
-Push-Location -LiteralPath $PSScriptRoot
+$projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+Push-Location -LiteralPath $projectRoot
 try {
     $git = (Get-Command git.exe -ErrorAction SilentlyContinue).Source
     $bash = if ($git) { Join-Path (Split-Path (Split-Path $git)) 'bin\bash.exe' }
@@ -50,16 +51,16 @@ try {
         throw "Incomplete shared tools at $tools. Check the posix submodule and Windows x64 helper."
     }
     $env:OPERATING_SYSTEM_TOOL_FOLDER = $tools
-    $env:PROJECT_ROOT_FOLDER = $PSScriptRoot
+    $env:PROJECT_ROOT_FOLDER = $projectRoot
     $env:PATH = "$tools\bin;$tools\bin\x64;$env:PATH"
     $env:CL = "$env:CL /utf-8".Trim()
     Write-Host 'Preparing the project and its submodules...'
     Invoke-Checked $bash @('--noprofile','--norc','tool/setup')
 
-    $solution = Join-Path $PSScriptRoot 'solution-windows\simple.sln'
-    $out = Join-Path $PSScriptRoot 'build\windows\x64\Debug'
-    $sdk = Join-Path (Split-Path $PSScriptRoot) 'operating_system\storage-windows\x64\Debug\binary'
-    $log = Join-Path $PSScriptRoot '_project_root_instance\setup.log'
+    $solution = Join-Path $projectRoot 'solution-windows\simple.sln'
+    $out = Join-Path $projectRoot 'build\windows\x64\Debug'
+    $sdk = Join-Path (Split-Path $projectRoot) 'operating_system\storage-windows\x64\Debug\binary'
+    $log = Join-Path $projectRoot '_project_root_instance\setup.log'
     $buildArgs = @($solution,'/t:Build','/m:4','/nr:false','/nologo','/p:Configuration=Debug','/p:Platform=x64',
         '/clp:ErrorsOnly;Summary',"/flp:LogFile=$log;Verbosity=minimal")
     Write-Host 'Building Simple Drawing and downloading the packages requested by ca2...'
