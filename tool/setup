@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Set up a checkout with the project's own shell and native helper.
+set -e
+cd -- "$(dirname -- "$0")/.."
+
+# Keep a second setup from switching a contributor's branch or local edits.
+git submodule foreach --quiet --recursive '
+    if test "$(git rev-parse HEAD)" != "$sha1" &&
+       { git symbolic-ref -q HEAD >/dev/null || test -n "$(git status --porcelain --ignore-submodules=all)"; }; then
+        echo "Review local work in $displaypath before changing revisions." >&2
+        exit 1
+    fi
+'
+
+git submodule update --quiet --init --recursive --jobs 4
+
+source tool/shell
+if [[ ! -s _project_root_instance/_environment || ! -s .project-root-instance/initialized-root.txt ]]; then
+    echo "Initializing this project with the default Git access check..."
+    if ! result=$(printf 'git\n' | initialize_project_root_instance 2>&1); then
+        printf '%s\n' "$result" >&2
+        exit 1
+    fi
+fi
+test -s _project_root_instance/_environment || {
+    echo "No project environment was generated. Run initialize_project_root_instance in the project shell." >&2
+    exit 1
+}
